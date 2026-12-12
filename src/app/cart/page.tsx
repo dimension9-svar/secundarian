@@ -1,15 +1,27 @@
 import type { Metadata } from "next";
-import { Box, Container, Typography, Button, Divider } from "@mui/material";
+import { Alert, Box, Container, Typography, Button, Divider } from "@mui/material";
 import ShopHeader from "@/app/_components/ShopHeader";
 import { getCart } from "@/lib/cart";
 import { formatMoney } from "@/lib/money";
-import { updateCartItem, removeCartItem } from "./actions";
+import { getSession } from "@/lib/auth/session";
+import { updateCartItem, removeCartItem, startCheckout } from "./actions";
+
+const CHECKOUT_ERRORS: Record<string, string> = {
+  unavailable: "Checkout isn't available right now. Please try again shortly.",
+  unmapped: "One of the items in your bag can't be checked out yet. Please contact us.",
+  error: "We couldn't start checkout. Please try again.",
+};
 
 export const metadata: Metadata = { title: "Your Bag — Secundarian" };
 export const dynamic = "force-dynamic";
 
-export default async function CartPage() {
-  const cart = await getCart();
+export default async function CartPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ checkout?: string }>;
+}) {
+  const [cart, session, { checkout }] = await Promise.all([getCart(), getSession(), searchParams]);
+  const checkoutError = checkout ? CHECKOUT_ERRORS[checkout] : undefined;
 
   return (
     <Box sx={{ bgcolor: "#FAFAF8", minHeight: "100svh" }}>
@@ -65,9 +77,26 @@ export default async function CartPage() {
             <Typography sx={{ color: "text.secondary", fontSize: "0.85rem", mb: 2 }}>
               Shipping calculated at checkout.
             </Typography>
-            <Button variant="contained" size="large" disabled fullWidth sx={{ py: 1.6 }}>
-              Secure checkout — coming soon
-            </Button>
+            {checkoutError && (
+              <Alert severity="error" sx={{ borderRadius: 0, mb: 2 }}>{checkoutError}</Alert>
+            )}
+            <Box component="form" action={startCheckout}>
+              <Button type="submit" variant="contained" size="large" fullWidth sx={{ py: 1.6 }}>
+                Secure checkout
+              </Button>
+            </Box>
+            <Typography sx={{ color: "text.secondary", fontSize: "0.85rem", mt: 1.5, textAlign: "center" }}>
+              {session ? (
+                <>Checking out as {session.user.email}.</>
+              ) : (
+                <>
+                  <Typography component="a" href="/account/login?next=/cart" sx={{ color: "secondary.main", textDecoration: "none", fontSize: "inherit" }}>
+                    Sign in
+                  </Typography>{" "}
+                  (or continue with Google) to check out faster, or check out as a guest.
+                </>
+              )}
+            </Typography>
           </Box>
         )}
       </Container>

@@ -22,7 +22,11 @@ export type Role = (typeof ROLES)[number];
 export const users = pgTable("admin_users", {
   id: uuid("id").defaultRandom().primaryKey(),
   email: text("email").notNull().unique(),
+  // Google-only accounts hold an unusable marker here (see lib/auth/google), so
+  // password sign-in can never succeed for them.
   passwordHash: text("password_hash").notNull(),
+  // Google account id ("sub" claim) once the user has signed in with Google.
+  googleSub: text("google_sub").unique(),
   name: text("name"),
   phone: text("phone"),
   // Least privilege by default; staff/admin are promoted explicitly.
@@ -180,6 +184,8 @@ export const productVariants = pgTable(
     // null = inherit product.basePrice
     priceOverride: integer("price_override"),
     stock: integer("stock").notNull().default(0),
+    // Shopify ProductVariant GID (gid://shopify/ProductVariant/…) used at checkout.
+    shopifyVariantId: text("shopify_variant_id"),
     isActive: boolean("is_active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

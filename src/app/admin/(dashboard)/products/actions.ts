@@ -107,6 +107,7 @@ export async function addVariant(_prev: ProductState, formData: FormData): Promi
     colour: String(formData.get("colour") ?? "").trim() || null,
     priceOverride: parsePriceToCents(String(formData.get("priceOverride") ?? "")) ?? null,
     stock: Number(formData.get("stock") ?? 0) || 0,
+    shopifyVariantId: String(formData.get("shopifyVariantId") ?? "").trim() || null,
     sortOrder: max,
   });
   refresh(productId);
@@ -126,6 +127,7 @@ export async function updateVariant(_prev: ProductState, formData: FormData): Pr
       colour: String(formData.get("colour") ?? "").trim() || null,
       priceOverride: parsePriceToCents(String(formData.get("priceOverride") ?? "")) ?? null,
       stock: Number(formData.get("stock") ?? 0) || 0,
+      shopifyVariantId: String(formData.get("shopifyVariantId") ?? "").trim() || null,
       isActive: formData.get("isActive") === "on",
       updatedAt: new Date(),
     })

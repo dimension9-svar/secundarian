@@ -1,5 +1,7 @@
 import "server-only";
 import type {
+  CheckoutRequest,
+  CheckoutResult,
   CommerceConfig,
   CommerceProvider,
   Product,
@@ -163,6 +165,65 @@ class ShopifyProvider implements CommerceProvider {
       return res.ok
         ? { ok: true, message: "Connected to Shopify." }
         : { ok: false, message: `Shopify responded ${res.status}.` };
+    } catch (e) {
+      return { ok: false, message: `Connection failed: ${(e as Error).message}` };
+    }
+  }
+
+  /**
+   * Storefront API cart → hosted checkout. The shopper's email goes on the
+   * cart's buyerIdentity so Shopify's checkout opens with it filled in and no
+   * Shopify account is needed — provided "Customer accounts" isn't set to
+   * required in Shopify admin (Settings → Customer accounts).
+   */
+  async createCheckout(req: CheckoutRequest): Promise<CheckoutResult> {
+    if (!this.isConfigured()) return { ok: false, message: "Shopify isn't connected." };
+    if (req.lines.length === 0) return { ok: false, message: "Your bag is empty." };
+
+    const buyerIdentity: Record<string, string> = {
+      countryCode: req.countryCode ?? "ZA",
+    };
+    if (req.email) buyerIdentity.email = req.email;
+
+    const mutation = `mutation CartCreate($input: CartInput!) {
+      cartCreate(input: $input) {
+        cart { checkoutUrl }
+        userErrors { field message }
+      }
+    }`;
+
+    try {
+      const res = await fetch(this.endpoint(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Storefront-Access-Token": this.cfg.apiKey!,
+        },
+        body: JSON.stringify({
+          query: mutation,
+          variables: { input: { lines: req.lines, buyerIdentity } },
+        }),
+        cache: "no-store",
+      });
+      if (!res.ok) return { ok: false, message: `Shopify responded ${res.status}.` };
+      const json = (await res.json()) as {
+        data?: {
+          cartCreate?: {
+            cart?: { checkoutUrl?: string } | null;
+            userErrors?: Array<{ message: string }>;
+          };
+        };
+        errors?: Array<{ message: string }>;
+      };
+      const errs = [
+        ...(json.errors ?? []),
+        ...(json.data?.cartCreate?.userErrors ?? []),
+      ];
+      const url = json.data?.cartCreate?.cart?.checkoutUrl;
+      if (!url) {
+        return { ok: false, message: errs[0]?.message ?? "Shopify didn't return a checkout." };
+      }
+      return { ok: true, checkoutUrl: url };
     } catch (e) {
       return { ok: false, message: `Connection failed: ${(e as Error).message}` };
     }
