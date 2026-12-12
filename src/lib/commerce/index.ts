@@ -3,7 +3,14 @@ import { getSetting } from "@/lib/settings";
 import { createProvider } from "./providers";
 import type { CommerceProvider, CommerceProviderId } from "./types";
 
-export type { CommerceProvider, Product, CommerceProviderId } from "./types";
+export type {
+  CommerceProvider,
+  Product,
+  CommerceProviderId,
+  CheckoutLine,
+  CheckoutRequest,
+  CheckoutResult,
+} from "./types";
 
 /** Build the active commerce provider from stored site settings. */
 export async function getCommerce(): Promise<CommerceProvider> {

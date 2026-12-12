@@ -48,6 +48,7 @@ type Variant = {
   colour: string | null;
   priceOverride: number | null;
   stock: number;
+  shopifyVariantId: string | null;
   isActive: boolean;
 };
 type Image = { id: string; url: string; alt: string | null };
@@ -115,6 +116,7 @@ function VariantRow({ productId, v }: { productId: string; v: Variant }) {
       <TextField name="sku" label="SKU" defaultValue={v.sku ?? ""} size="small" />
       <TextField name="priceOverride" label="Price" defaultValue={v.priceOverride != null ? rand(v.priceOverride) : ""} size="small" placeholder="base" />
       <TextField name="stock" label="Stock" type="number" defaultValue={v.stock} size="small" />
+      <TextField name="shopifyVariantId" label="Shopify variant ID" defaultValue={v.shopifyVariantId ?? ""} size="small" placeholder="gid://shopify/ProductVariant/…" sx={{ gridColumn: { xs: "1 / -1", md: "1 / 4" } }} />
       <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
         <FormControlLabel control={<Switch name="isActive" defaultChecked={v.isActive} size="small" />} label="" sx={{ m: 0 }} />
         <Button type="submit" size="small" disabled={pending}>Save</Button>
@@ -144,6 +146,7 @@ function AddVariant({ productId }: { productId: string }) {
       <TextField name="sku" label="SKU" size="small" />
       <TextField name="priceOverride" label="Price" size="small" placeholder="base" />
       <TextField name="stock" label="Stock" type="number" size="small" defaultValue={0} />
+      <TextField name="shopifyVariantId" label="Shopify variant ID" size="small" placeholder="gid://shopify/ProductVariant/…" sx={{ gridColumn: { xs: "1 / -1", md: "1 / 4" } }} />
       <Button type="submit" variant="contained" size="small" disabled={pending}>Add</Button>
       {state.error && <Typography sx={{ color: "error.main", fontSize: "0.7rem" }}>{state.error}</Typography>}
     </Box>

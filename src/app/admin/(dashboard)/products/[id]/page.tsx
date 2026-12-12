@@ -56,7 +56,8 @@ export default async function EditProductPage({
         collections={cols}
         variants={variants.map((v) => ({
           id: v.id, sku: v.sku, size: v.size, colour: v.colour,
-          priceOverride: v.priceOverride, stock: v.stock, isActive: v.isActive,
+          priceOverride: v.priceOverride, stock: v.stock,
+          shopifyVariantId: v.shopifyVariantId, isActive: v.isActive,
         }))}
         images={images.map((i) => ({ id: i.id, url: i.url, alt: i.alt }))}
       />
